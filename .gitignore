@@ -1,0 +1,20 @@
+#Virtual enviroment
+.venv/
+#Data from API
+data/
+
+*.pyc
+
+__pycache__/
+
+target/
+
+dbt_packages/
+
+logs/
+
+*.duckdb
+
+*.env
+
+.pytest_cache/
