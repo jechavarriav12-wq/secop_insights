@@ -1,18 +1,29 @@
-import requests
+import requests , time
 BASE_URL="https://www.datos.gov.co/resource/jbjy-vk9h.json"
-
-def fetch_page(limit:int,offset:int)->list[dict]:
+REQUEST_TIME_SECONDS= 60
+def fetch_page(limit:int,offset:int,max_retries:int=3)->list[dict]:
     """Fetch one page of contracts from the SECOP II API, ordered by :updated_at."""
-    response = requests.get(BASE_URL,
+    retry=1
+    while retry<=max_retries:
+        try:    
+            response = requests.get(BASE_URL,
                         params={"$limit":limit,"$select":":id,:updated_at,id_contrato",
                                 "$offset":offset,"$order":":updated_at,:id"}
-                                ,timeout=60,
+                                ,timeout=REQUEST_TIME_SECONDS,
                                 )
-    response.raise_for_status()
-    data=response.json()
-    return data
+            response.raise_for_status()
+            data=response.json()
+            return data
+        except (requests.exceptions.Timeout,requests.exceptions.ConnectionError) as err:
+            if retry==max_retries:
+                raise
+            else:
+                wait_seconds= 2 ** retry
+                print(f"Attempt {retry} failed ({type(err).__name__}). Retrying in {wait_seconds}s...")
+                time.sleep(wait_seconds)
+            retry+=1    
 
-def fetch_all(page_size:int, max_pages: int)->list[dict]:
+def fetch_all(page_size:int, max_pages: int, max_retries=3)->list[dict]:
     """Fetch the amount of pages desired from the SECOP II API"""
     offset=0
     pages=0
